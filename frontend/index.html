@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔法少女的魔女审判</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- 氛围层：缓慢呼吸的祭坛光晕 + 颗粒，均 pointer-events:none -->
+  <div class="ambiance" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main id="app">
+
+    <!-- ───────────── 开庭 ───────────── -->
+    <section id="start" class="screen start">
+      <div class="start-inner reveal-up">
+        <p class="kicker">魔法少女的魔女审判</p>
+        <h1 class="title">魔女审判</h1>
+
+        <div class="seal seal-lg" id="start-seal" aria-hidden="true"></div>
+
+        <p class="intro" id="intro"></p>
+
+        <div class="creed" id="rules"></div>
+
+        <button id="btn-start" class="btn-seal">开庭受审</button>
+        <p class="mode-note" id="mock-hint"></p>
+      </div>
+    </section>
+
+    <!-- ───────────── 对局 ───────────── -->
+    <section id="game" class="screen game hidden">
+      <header class="tribunal">
+        <div class="round-pill">第 <b id="round-num">1</b> / <span id="round-total">5</span> 庭</div>
+        <div class="ledger">
+          <span class="ledger-side me">你 <b id="score-me">0</b></span>
+          <span class="ledger-sep">审</span>
+          <span class="ledger-side ai"><b id="score-ai">0</b> <i id="ai-name-s">对手</i></span>
+        </div>
+      </header>
+
+      <div class="stage">
+        <!-- 被审者 -->
+        <aside class="accuser reveal-up">
+          <div class="seal seal-md" id="sigil" aria-hidden="true"></div>
+          <div class="accuser-meta">
+            <span class="archetype" id="op-arche"></span>
+            <h2 class="accuser-name" id="op-name"></h2>
+            <p class="accuser-title" id="op-title"></p>
+            <p class="accuser-blurb" id="op-blurb"></p>
+          </div>
+        </aside>
+
+        <!-- 陈词 -->
+        <div class="testimony reveal-up">
+          <div class="chat" id="chat"></div>
+          <div class="compose" id="chat-row">
+            <input id="chat-input" type="text" maxlength="200"
+                   placeholder="陈词，你的话会左右她的裁决…" />
+            <button id="btn-send" class="btn-ghost">陈词</button>
+            <span class="turns">余 <b id="turns-left">5</b> 言</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 亮牌 -->
+      <div class="choice reveal-up" id="choices">
+        <p class="choice-cue">亮出你的裁决</p>
+        <div class="cards">
+          <button class="trial-card red" data-choice="red">
+            <span class="tc-rune">朱</span>
+            <span class="tc-face">红</span>
+            <span class="tc-label">守护 · 合作</span>
+          </button>
+          <button class="trial-card blue" data-choice="blue">
+            <span class="tc-rune">玄</span>
+            <span class="tc-face">蓝</span>
+            <span class="tc-label">背叛 · 献祭</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 揭晓 -->
+      <div id="reveal" class="reveal-overlay hidden">
+        <div class="reveal-panel">
+          <p class="reveal-head">裁决揭晓</p>
+          <div class="flip-row">
+            <div class="flip-wrap">
+              <div class="flip-card" id="flip-me">
+                <div class="flip-face back"></div>
+                <div class="flip-face front" id="front-me"></div>
+              </div>
+              <div class="flip-meta"><span class="flip-name">你</span><span class="flip-delta" id="delta-me"></span></div>
+            </div>
+            <div class="flip-wrap">
+              <div class="flip-card" id="flip-ai">
+                <div class="flip-face back"></div>
+                <div class="flip-face front" id="front-ai"></div>
+              </div>
+              <div class="flip-meta"><span class="flip-name" id="flip-ai-name">对手</span><span class="flip-delta" id="delta-ai"></span></div>
+            </div>
+          </div>
+          <p class="ai-line" id="ai-line"></p>
+          <button id="btn-next" class="btn-seal">进入下一庭</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── 落幕 ───────────── -->
+    <section id="end" class="screen end hidden">
+      <div class="end-inner reveal-up">
+        <div class="seal seal-lg" id="end-seal" aria-hidden="true"></div>
+        <h2 class="title title-end">审判落幕</h2>
+        <p id="summary" class="summary"></p>
+        <button id="btn-again" class="btn-seal">再次受审</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
