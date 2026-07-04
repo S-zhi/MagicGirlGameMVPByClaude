@@ -329,3 +329,21 @@ body {
   .ambiance, .seal .ring-spin { animation: none !important; }
   .flip-face { transition: none !important; }
 }
+
+/* 登录（GitHub OAuth）--------------------------------------- */
+.auth-box { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.btn-github {
+  display: inline-flex; align-items: center; gap: 10px;
+  letter-spacing: .12em; text-indent: 0; text-decoration: none;
+}
+.btn-github svg { flex: none; }
+.user-bar {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--faint); font-size: 13px; letter-spacing: .04em;
+}
+.user-avatar { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(217,178,95,.4); }
+.btn-link {
+  background: none; border: none; color: var(--faint); cursor: pointer;
+  font-size: 12px; text-decoration: underline; text-underline-offset: 3px; padding: 0;
+}
+.btn-link:hover { color: var(--text); }

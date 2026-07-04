@@ -38,7 +38,27 @@ async function boot() {
       ? "演武模式：尚未接入模型，对手以启发式策略应战，可直接体验完整审判。"
       : `已唤醒模型：${h.model}`;
   } catch (_) {}
+  await refreshAuth();
 }
+
+// ── 登录（仅支持 GitHub OAuth）────────────────────────────
+async function refreshAuth() {
+  let me = { oauth_enabled: false, logged_in: false, user: null };
+  try { me = await api("/api/auth/me"); } catch (_) {}
+
+  const needLogin = me.oauth_enabled && !me.logged_in;
+  $("btn-login").classList.toggle("hidden", !needLogin);
+  $("btn-start").classList.toggle("hidden", needLogin);
+  $("user-bar").classList.toggle("hidden", !me.logged_in);
+  if (me.logged_in) {
+    $("user-avatar").src = me.user.avatar_url;
+    $("user-name").textContent = me.user.name || me.user.login;
+  }
+}
+$("btn-logout").onclick = async () => {
+  try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {}
+  refreshAuth();
+};
 $("btn-start").onclick = startGame;
 $("btn-again").onclick = startGame;
 

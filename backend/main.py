@@ -4,10 +4,10 @@
     uvicorn backend.main:app --reload --port 8000
 然后浏览器打开 http://localhost:8000
 """
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
-from . import config, game, llm
+from . import auth, config, game, llm
 from .schemas import (
     ChatReq,
     ChatResp,
@@ -21,6 +21,7 @@ from .schemas import (
 )
 
 app = FastAPI(title="魔女审判 · MVP")
+app.include_router(auth.router)
 
 
 def _opponent(gs: game.GameState) -> OpponentInfo:
@@ -34,7 +35,7 @@ def health():
 
 
 @app.post("/api/game/new", response_model=NewGameResp)
-def new_game():
+def new_game(_user: auth.User = Depends(auth.require_user)):
     gs = game.new_game()
     return NewGameResp(
         session_id=gs.session_id,
@@ -52,7 +53,7 @@ def new_game():
 
 
 @app.get("/api/game/{sid}", response_model=StateResp)
-def get_state(sid: str):
+def get_state(sid: str, _user: auth.User = Depends(auth.require_user)):
     gs = game.get_game(sid)
     if not gs:
         raise HTTPException(404, "会话不存在或已过期")
@@ -70,7 +71,7 @@ def get_state(sid: str):
 
 
 @app.post("/api/game/{sid}/chat", response_model=ChatResp)
-def chat(sid: str, body: ChatReq):
+def chat(sid: str, body: ChatReq, _user: auth.User = Depends(auth.require_user)):
     gs = game.get_game(sid)
     if not gs:
         raise HTTPException(404, "会话不存在或已过期")
@@ -91,7 +92,7 @@ def chat(sid: str, body: ChatReq):
 
 
 @app.post("/api/game/{sid}/choose", response_model=RoundResult)
-def choose(sid: str, body: ChooseReq):
+def choose(sid: str, body: ChooseReq, _user: auth.User = Depends(auth.require_user)):
     gs = game.get_game(sid)
     if not gs:
         raise HTTPException(404, "会话不存在或已过期")

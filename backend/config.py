@@ -19,6 +19,14 @@ LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-chat").strip()
 # （AI 用按人格设计的启发式策略 + 预设台词，连背叛/合作倾向都能体现）
 USE_MOCK = not bool(LLM_API_KEY)
 
+# GitHub OAuth 登录（唯一登录方式）。两个值都配置后才启用登录门槛，
+# 未配置时不设登录（等价于开发/mock 体验）。
+# GitHub → Settings → Developer settings → OAuth Apps 创建应用，
+# 回调地址填 http://localhost:<端口>/api/auth/github/callback
+GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "").strip()
+GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "").strip()
+GITHUB_OAUTH_ENABLED = bool(GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET)
+
 # 单场对局的局数；每局出牌前的对话轮次上限（REQ-D01：最多五轮）
 TOTAL_ROUNDS = int(os.getenv("TOTAL_ROUNDS", "5"))
 DIALOGUE_TURNS_PER_ROUND = int(os.getenv("DIALOGUE_TURNS_PER_ROUND", "5"))
