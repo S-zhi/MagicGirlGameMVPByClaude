@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+lark_auth_qr.png
+.understand-anything
+.idea
+.claude
+logs
+backend
