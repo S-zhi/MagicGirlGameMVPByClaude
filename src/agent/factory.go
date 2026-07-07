@@ -23,6 +23,10 @@ type FactoryConfig struct {
 	BaseURL  string   // 空值默认 DeepSeek 接入点
 	APIKey   string   // 空值从环境变量 DEEPSEEK_API_KEY 读取
 	Model    string   // 空值默认 deepseek-chat
+
+	// Tracer 观测器：每个 TurnLoop 实例的所有轮次会串联成一棵 trace。
+	// 空值用 noop（不观测）。接入 CozeLoop 时传 cozeloop.NewTracer()。
+	Tracer Tracer
 }
 
 // NewFactory 创建工厂。
@@ -53,10 +57,15 @@ func (f *Factory) NewTurnLoop(ctx context.Context, cfg AgentConfig) (*TurnLoop, 
 		return nil, fmt.Errorf("factory: 创建 agent %q 失败: %w", cfg.ID, err)
 	}
 
+	tracer := f.defaults.Tracer
+	if tracer == nil {
+		tracer = noopTracer{}
+	}
 	l := &TurnLoop{
-		cfg:   cfg,
-		hist:  history.NewMemory(),
-		trail: trace.NewLog(),
+		cfg:    cfg,
+		hist:   history.NewMemory(),
+		trail:  trace.NewLog(),
+		tracer: tracer,
 	}
 	l.buildLoop(chatAgent)
 	return l, nil

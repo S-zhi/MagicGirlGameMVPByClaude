@@ -27,10 +27,16 @@ type TurnLoop struct {
 	hist  history.Store
 	trail *trace.Log
 
-	mu      sync.Mutex
-	pending *trace.Turn // 当前轮的链路记录（GenInput 开轮，OnAgentEvents 收轮）
-	inbox   *inbox      // 待处理消息缓存（SendMessage 写入，DealMessage 消费）
-	started bool
+	tracer   Tracer
+	rootSpan SpanRef         // 整实例一棵 trace 的根 span（Start 开、Stop 收）
+	rootCtx  context.Context // 携带根 span 的 ctx，供每轮派生子 span
+	stopOnce sync.Once
+
+	mu          sync.Mutex
+	pending     *trace.Turn // 当前轮的链路记录（GenInput 开轮，OnAgentEvents 收轮）
+	pendingSpan SpanRef     // 当前轮的观测子 span（与 pending 配对）
+	inbox       *inbox      // 待处理消息缓存（SendMessage 写入，DealMessage 消费）
+	started     bool
 }
 
 // inbox 待处理消息缓存：同一时刻只属于一个发送方。
@@ -38,6 +44,9 @@ type inbox struct {
 	from     Brief
 	contents []string
 }
+
+// 编译期断言：*TurnLoop 满足 Character。
+var _ Character = (*TurnLoop)(nil)
 
 // ID Agent 唯一标识。
 func (l *TurnLoop) ID() string { return l.cfg.ID }
@@ -54,6 +63,7 @@ func (l *TurnLoop) Brief() Brief {
 func (l *TurnLoop) Config() AgentConfig { return l.cfg }
 
 // Start 启动对话循环（异步）。重复调用无效果。
+// 同时为本实例开启一棵观测 trace 的根 span，之后每一轮都挂在其下。
 func (l *TurnLoop) Start(ctx context.Context) {
 	l.mu.Lock()
 	if l.started {
@@ -62,19 +72,45 @@ func (l *TurnLoop) Start(ctx context.Context) {
 	}
 	l.started = true
 	l.mu.Unlock()
+
+	l.rootCtx, l.rootSpan = l.tracer.StartRoot(ctx, "turnloop:"+l.cfg.ID, map[string]any{
+		"agent_id":   l.cfg.ID,
+		"agent_name": l.cfg.Name,
+		"model":      l.cfg.Model,
+	})
 	go l.loop.Run(ctx)
 }
 
-// SendMessage 向本 Agent 主动发送一条消息：只写入待处理缓存（记录发送方
-// 信息与内容），不触发模型调用；由后续的 DealMessage 统一结算。
-// 同一发送方连续发送多条会被汇总在一起，一轮处理。
+// RootTraceID 本实例观测 trace 的 ID（未接入观测时为空串）。用于在看板检索
+// 「这一个 TurnLoop 的全部轮次」。
+func (l *TurnLoop) RootTraceID() string {
+	if l.rootSpan == nil {
+		return ""
+	}
+	return l.rootSpan.TraceID()
+}
+
+// SendMessage 发：本 Agent 主动把 content 投递进目标 Character 的待处理缓存。
+// 只是「送到」，本 Agent（及目标）都不会因此产生回复；目标需在 DealMessage
+// 时才真正处理。实现 Character 接口。DealMessage 产出回复后也用它把回复回送。
+func (l *TurnLoop) SendMessage(to Character, content string) {
+	to.receiveMessage(l.Brief(), content)
+}
+
+// SendMessageHistory 发：本 Agent 主动把 content 直接写入目标 Character 的历史，
+// 默认不触发目标回复（用于告知 / 铺垫上下文）。实现 Character 接口。
+func (l *TurnLoop) SendMessageHistory(to Character, content string) {
+	to.receiveHistory(l.Brief(), content)
+}
+
+// receiveMessage 收：把来自 from 的一条消息投递进本 Agent 的待处理缓存（记录
+// 发送方与内容），不触发模型调用；由后续的 DealMessage 统一结算。
+// 同一发送方连续投递多条会被汇总在一起，一轮处理。
 //
 // ⚠️ 风险：待处理缓存同一时刻只接受一个发送方。若缓存中已有其他角色
 // （from.ID 不一致）的未处理消息，本函数会直接 panic——上层编排必须保证
 // 先调用 DealMessage 清空缓存，再切换对话对象。
-//
-// TODO(用户约定): 后续会在此增加「人物角色」参数，本层先不实现。
-func (l *TurnLoop) SendMessage(from Brief, content string) {
+func (l *TurnLoop) receiveMessage(from Brief, content string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.inbox != nil && l.inbox.from.ID != from.ID {
@@ -87,6 +123,12 @@ func (l *TurnLoop) SendMessage(from Brief, content string) {
 		l.inbox = &inbox{from: from}
 	}
 	l.inbox.contents = append(l.inbox.contents, content)
+}
+
+// receiveHistory 收：把来自 from 的一条消息直接写入历史（下轮发言可见），
+// 不触发模型调用、不进入待处理缓存。
+func (l *TurnLoop) receiveHistory(from Brief, content string) {
+	l.hist.Append(schema.UserMessage(formatIncoming(from, content)))
 }
 
 // Pending 待处理缓存快照：发送方与已积压的消息（无缓存时返回零值）。
@@ -102,10 +144,12 @@ func (l *TurnLoop) Pending() (Brief, []string) {
 }
 
 // DealMessage 结算待处理缓存：把同一发送方的全部消息汇总成一轮输入驱动
-// 模型调用，并把回复回送到发送方角色上——sender 非 nil 时通过
-// sender.SendMessage 写入对方的待处理缓存（形成往复对话）。发送方是真人
-// 玩家等没有 TurnLoop 的参与者时传 nil，回复只通过返回值给出。
-func (l *TurnLoop) DealMessage(ctx context.Context, sender *TurnLoop, opts ...DealOption) (Message, error) {
+// 模型调用，并把回复以「历史」形式回送到发送方角色上——sender 非 nil 时通过
+// sender.SendMessageHistory 写入对方（Person → 收件箱；TurnLoop → 历史）。
+// 回复只作为对方上下文、不占用其待处理缓存：若发送方是 AI，需显式再
+// SendMessage 才会触发其下一轮处理。sender 传 nil 表示无需回送，回复只通过
+// 返回值给出。
+func (l *TurnLoop) DealMessage(ctx context.Context, sender Character, opts ...DealOption) (Message, error) {
 	var o dealOptions
 	for _, opt := range opts {
 		opt(&o)
@@ -144,20 +188,26 @@ func (l *TurnLoop) DealMessage(ctx context.Context, sender *TurnLoop, opts ...De
 	}
 
 	if sender != nil {
-		sender.SendMessage(l.Brief(), out.Content)
+		// 回复作为历史回送给发送方角色（写入对方历史 / 收件箱，不占用其待处理
+		// 缓存）——发送方若为 AI，需显式再 SendMessage 才会触发其下一轮处理。
+		l.SendMessageHistory(sender, out.Content)
 	}
 	return out, nil
 }
 
 // Receive 接收来自其他参与者的消息：只写入历史（Agent 下轮发言时可见），
 // 不触发模型调用，也不进入待处理缓存。上层编排用它实现「谁该知道什么」；
-// 反馈对话的记忆隔离（R-21）即「不调用 Receive」。
+// 反馈对话的记忆隔离（R-21）即「不调用 Receive」。等价于收信侧的
+// receiveHistory，供上层无需持有发送方 Character 时直接注入。
 func (l *TurnLoop) Receive(from Brief, content string) {
-	l.hist.Append(schema.UserMessage(formatIncoming(from, content)))
+	l.receiveHistory(from, content)
 }
 
 // AppendHistory 直接向历史写入一条信息（不触发模型调用）。广播等群发
 // 语义由上层编排对多个实例分别调用本函数实现。
+//
+// Deprecated: 广播函数。下一版本更新后将移除——群发/广播语义将统一收敛到
+// 上层编排层实现，本层不再暴露该入口。请勿在新代码中依赖它。
 func (l *TurnLoop) AppendHistory(content string) {
 	l.hist.Append(schema.UserMessage(content))
 }
@@ -173,8 +223,22 @@ func (l *TurnLoop) TotalTokens() (prompt, completion, total int) {
 	return l.trail.TotalTokens()
 }
 
-// Stop 停止循环（在轮次边界退出，不打断进行中的模型调用）。
-func (l *TurnLoop) Stop() { l.loop.Stop() }
+// Stop 停止循环（在轮次边界退出，不打断进行中的模型调用），并收尾观测根 span。
+func (l *TurnLoop) Stop() {
+	l.loop.Stop()
+	l.stopOnce.Do(func() {
+		if l.rootSpan != nil {
+			l.rootSpan.Finish(l.rootFinishCtx())
+		}
+	})
+}
+
+func (l *TurnLoop) rootFinishCtx() context.Context {
+	if l.rootCtx != nil {
+		return l.rootCtx
+	}
+	return context.Background()
+}
 
 // Wait 阻塞至循环完全退出，返回退出原因（nil = 干净退出）与未处理的输入。
 // 只能在 Start 之后调用。
@@ -193,12 +257,12 @@ func formatIncoming(from Brief, content string) string {
 }
 
 func preview(s string) string {
-	const max = 60
+	const max1 = 60
 	rs := []rune(s)
-	if len(rs) <= max {
+	if len(rs) <= max1 {
 		return s
 	}
-	return string(rs[:max]) + "…"
+	return string(rs[:max1]) + "…"
 }
 
 // buildLoop 用已构造好的 ChatModelAgent 装配 adk.TurnLoop 的四件套回调。
@@ -226,11 +290,21 @@ func (l *TurnLoop) buildLoop(chatAgent adk.Agent) {
 				msgs = append(msgs, schema.UserMessage("【本轮指令】"+strings.Join(instructions, "；")))
 			}
 
+			// 本轮开一个挂在根 span 下的子 span；返回的 runCtx 携带该子 span，
+			// 使随后由 Eino 全局 handler 生成的模型 span 自动嵌套其下
+			// （root → turn → model），从而整实例收敛成一棵 trace。
+			runCtx, span := l.tracer.StartChild(ctx, l.rootSpan,
+				fmt.Sprintf("turn_%d:%s", t.Seq, l.cfg.ID),
+				map[string]any{"agent_id": l.cfg.ID, "seq": t.Seq},
+			)
+
 			l.mu.Lock()
 			l.pending = t
+			l.pendingSpan = span
 			l.mu.Unlock()
 
 			return &adk.GenInputResult[*Input, *schema.Message]{
+				RunCtx:   runCtx, // 派生自 GenInput 的 ctx，保留取消语义
 				Input:    &adk.TypedAgentInput[*schema.Message]{Messages: msgs},
 				Consumed: items,
 			}, nil
@@ -274,7 +348,9 @@ func (l *TurnLoop) buildLoop(chatAgent adk.Agent) {
 			// 链路记录收轮
 			l.mu.Lock()
 			t := l.pending
+			span := l.pendingSpan
 			l.pending = nil
+			l.pendingSpan = nil
 			l.mu.Unlock()
 			if t == nil {
 				t = &trace.Turn{Seq: l.trail.NextSeq(), AgentID: l.cfg.ID}
@@ -301,6 +377,19 @@ func (l *TurnLoop) buildLoop(chatAgent adk.Agent) {
 				t.Err = turnErr.Error()
 			}
 			l.trail.Add(*t)
+
+			// 收尾本轮观测子 span：补齐语义标签后结束（模型 span 已在其下）
+			if span != nil {
+				span.SetTags(ctx, map[string]any{
+					"latency_ms":        t.Latency.Milliseconds(),
+					"prompt_tokens":     t.PromptTokens,
+					"completion_tokens": t.CompletionTokens,
+					"total_tokens":      t.TotalTokens,
+					"reply":             t.Reply,
+					"error":             t.Err,
+				})
+				span.Finish(ctx)
+			}
 
 			// 回执：同步 Ask 的等待方 + 异步 OnReply 回调
 			for _, it := range tc.Consumed {

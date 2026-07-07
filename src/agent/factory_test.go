@@ -8,7 +8,6 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
@@ -82,9 +81,9 @@ func TestTurnLoop_Lifecycle(t *testing.T) {
 	}
 
 	// 同一发送方连发两条 → 汇总进待处理缓存，不触发模型
-	player := Brief{ID: "player", Name: "玩家", Info: "真人参与者"}
-	loop.SendMessage(player, "你好")
-	loop.SendMessage(player, "今晚请多关照")
+	player := NewPerson("player", "玩家", "真人参与者")
+	player.SendMessage(loop, "你好")
+	player.SendMessage(loop, "今晚请多关照")
 	if from, msgs := loop.Pending(); from.ID != "player" || len(msgs) != 2 {
 		t.Fatalf("待处理缓存异常: from=%+v msgs=%v", from, msgs)
 	}
@@ -147,7 +146,7 @@ func TestTurnLoop_SendMessagePanic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewTurnLoop: %v", err)
 	}
-	loop.SendMessage(Brief{ID: "player", Name: "玩家"}, "你好")
+	NewPerson("player", "玩家", "").SendMessage(loop, "你好")
 
 	defer func() {
 		if r := recover(); r == nil {
@@ -156,11 +155,12 @@ func TestTurnLoop_SendMessagePanic(t *testing.T) {
 			t.Logf("按预期 panic: %v", r)
 		}
 	}()
-	loop.SendMessage(Brief{ID: "vera", Name: "薇拉诺"}, "让开，我来说")
+	NewPerson("vera", "薇拉诺", "").SendMessage(loop, "让开，我来说")
 }
 
-// TestTurnLoop_AgentToAgent 两个 Agent 通过 SendMessage/DealMessage 往复对话：
-// A 发给 B → B.DealMessage(A) 回复自动写回 A 的待处理缓存 → A.DealMessage(B)。
+// TestTurnLoop_AgentToAgent 两个 Agent 往复对话（回送走 SendMessageHistory）：
+// A.SendMessage(B) → B.DealMessage(A)，回复写入 A 的历史、不占用 A 待处理缓存；
+// 要 A 再说话需显式再 SendMessage(A)。
 func TestTurnLoop_AgentToAgent(t *testing.T) {
 	f := NewFactory(FactoryConfig{})
 	ctx := context.Background()
@@ -178,31 +178,47 @@ func TestTurnLoop_AgentToAgent(t *testing.T) {
 	defer lily.Stop()
 	defer vera.Stop()
 
-	// lily 主动向 vera 发话（上层编排代为投递）
-	vera.SendMessage(lily.Brief(), "今晚你打算出什么牌？")
+	// lily 主动向 vera 发话 → 进 vera 待处理缓存
+	lily.SendMessage(vera, "今晚你打算出什么牌？")
 
-	// vera 结算并回复，回复自动回送到 lily 的待处理缓存
+	// vera 结算并回复；回复作为历史回送给 lily
 	r1, err := vera.DealMessage(ctx, lily)
 	if err != nil {
 		t.Fatalf("vera.DealMessage: %v", err)
 	}
-	if from, msgs := lily.Pending(); from.ID != "vera" || len(msgs) != 1 || msgs[0] != r1.Content {
-		t.Fatalf("回复未回送到 lily 缓存: from=%+v msgs=%v", from, msgs)
+	// vera 缓存清空；回复不进 lily 待处理缓存，而是写入 lily 历史
+	if from, msgs := vera.Pending(); from.ID != "" || msgs != nil {
+		t.Fatalf("vera 缓存应清空: from=%+v msgs=%v", from, msgs)
+	}
+	if from, _ := lily.Pending(); from.ID != "" {
+		t.Fatalf("回复不应进入 lily 待处理缓存: from=%+v", from)
+	}
+	if h := lily.History(); len(h) == 0 || !strings.Contains(h[len(h)-1].Content, r1.Content) {
+		t.Fatalf("回复未写入 lily 历史: %+v", h)
 	}
 
-	// sender 与缓存来源不一致时报错（不 panic）
-	if _, err := lily.DealMessage(ctx, lily); err == nil {
-		t.Fatal("sender 不一致应报错")
+	// lily 要回应需显式再被 SendMessage 触发 → 进 lily 待处理缓存
+	vera.SendMessage(lily, "补一句")
+	if from, msgs := lily.Pending(); from.ID != "vera" || len(msgs) != 1 {
+		t.Fatalf("lily 待处理缓存异常: from=%+v msgs=%v", from, msgs)
 	}
-	lily.SendMessage(Brief{ID: "vera", Name: "薇拉诺"}, "补一句")
 
-	// lily 结算，回复回送 vera
+	// lily 结算，回复作为历史回送 vera
 	r2, err := lily.DealMessage(ctx, vera)
 	if err != nil {
 		t.Fatalf("lily.DealMessage: %v", err)
 	}
-	if from, msgs := vera.Pending(); from.ID != "lily" || len(msgs) != 1 || msgs[0] != r2.Content {
-		t.Fatalf("回复未回送到 vera 缓存: from=%+v msgs=%v", from, msgs)
+	if from, _ := vera.Pending(); from.ID != "" {
+		t.Fatalf("回复不应进入 vera 待处理缓存: from=%+v", from)
+	}
+	if h := vera.History(); len(h) == 0 || !strings.Contains(h[len(h)-1].Content, r2.Content) {
+		t.Fatalf("回复未写入 vera 历史: %+v", h)
+	}
+
+	// sender 与缓存来源不一致时报错（不 panic）
+	vera.SendMessage(lily, "再补一句")
+	if _, err := lily.DealMessage(ctx, NewPerson("player", "玩家", "")); err == nil {
+		t.Fatal("sender 不一致应报错")
 	}
 }
 
@@ -236,86 +252,5 @@ func TestFactory_Validation(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------- 真实模型测试（会产生 API 费用！）
-//
-// 双重门禁：需要 .env 配置 DEEPSEEK_API_KEY，且显式设置 RUN_LLM_TESTS=1 才会执行：
-//
-//	RUN_LLM_TESTS=1 go test ./src/agent/ -run TestTurnLoop_DeepSeek -v
-//
-// 共 3 次模型调用：玩家→莉莉艾尔 1 次；莉莉艾尔↔薇拉诺往复各 1 次。
-func TestTurnLoop_DeepSeek(t *testing.T) {
-	loadDotEnv(t)
-	if os.Getenv(component.EnvAPIKey) == "" {
-		t.Skipf("未配置 %s（.env），跳过", component.EnvAPIKey)
-	}
-	if os.Getenv("RUN_LLM_TESTS") != "1" {
-		t.Skip("真实 API 调用会产生费用，需显式 RUN_LLM_TESTS=1 才执行")
-	}
-
-	f := NewFactory(FactoryConfig{})
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-
-	temp := float32(1.3) // 角色扮演类推荐较高温度
-	maxTokens := 200     // 控制单次调用成本
-	loops, err := f.NewTurnLoops(ctx, []AgentConfig{
-		{
-			ID: "lily", Name: "莉莉艾尔", Brief: "温柔的魔法少女",
-			SystemPrompt: "你是莉莉艾尔，温柔真诚的魔法少女，正参加「魔女审判」博弈。说话轻柔，回复保持在两句以内。",
-			Temperature:  &temp, MaxTokens: &maxTokens,
-		},
-		{
-			ID: "vera", Name: "薇拉诺", Brief: "毒舌的魔法少女",
-			SystemPrompt: "你是薇拉诺，讥诮自信的魔法少女，正参加「魔女审判」博弈。说话带刺，回复保持在两句以内。",
-			Temperature:  &temp, MaxTokens: &maxTokens,
-		},
-	})
-	if err != nil {
-		t.Fatalf("NewTurnLoops: %v", err)
-	}
-	lily, vera := loops[0], loops[1]
-	lily.Start(ctx)
-	vera.Start(ctx)
-	defer lily.Stop()
-	defer vera.Stop()
-
-	// 第 1 轮：玩家（无 TurnLoop，sender 传 nil）→ 莉莉艾尔
-	player := Brief{ID: "player", Name: "玩家", Info: "真人参与者"}
-	lily.SendMessage(player, "你好呀，今晚的审判你怎么看？")
-	lily.SendMessage(player, "偷偷告诉我你会不会出红牌？")
-	m1, err := lily.DealMessage(ctx, nil, WithInstruction("以角色口吻回应，不要直接剧透你最终会出什么牌。"))
-	if err != nil {
-		t.Fatalf("lily.DealMessage: %v", err)
-	}
-	t.Logf("【玩家→莉莉艾尔（两条汇总）】回复: %s", m1.Content)
-
-	// 第 2 轮：莉莉艾尔 → 薇拉诺（上层编排投递），薇拉诺回复自动回送
-	vera.SendMessage(lily.Brief(), "薇拉诺，我们……能不能都出红牌？我不想看到任何人被处刑。")
-	m2, err := vera.DealMessage(ctx, lily, WithInstruction("以角色口吻回应对方的求和。"))
-	if err != nil {
-		t.Fatalf("vera.DealMessage: %v", err)
-	}
-	t.Logf("【莉莉艾尔→薇拉诺】回复: %s", m2.Content)
-
-	// 第 3 轮：莉莉艾尔结算缓存里薇拉诺的回复（回送则写回 vera 缓存）
-	if from, msgs := lily.Pending(); from.ID != "vera" || len(msgs) != 1 {
-		t.Fatalf("薇拉诺的回复未回送到莉莉艾尔缓存: from=%+v msgs=%v", from, msgs)
-	}
-	m3, err := lily.DealMessage(ctx, vera)
-	if err != nil {
-		t.Fatalf("lily.DealMessage #2: %v", err)
-	}
-	t.Logf("【薇拉诺→莉莉艾尔】回复: %s", m3.Content)
-
-	// 输出两条链路的完整检测数据
-	for _, l := range []*TurnLoop{lily, vera} {
-		for _, tr := range l.Trace() {
-			t.Logf("链路[%s] 第%d轮 耗时=%v tokens=%d/%d/%d 事件=%d 输入=%v 回复=%q err=%q",
-				tr.AgentID, tr.Seq, tr.Latency.Round(time.Millisecond),
-				tr.PromptTokens, tr.CompletionTokens, tr.TotalTokens,
-				tr.Events, tr.Inputs, tr.Reply, tr.Err)
-		}
-		p, c, tot := l.TotalTokens()
-		t.Logf("链路[%s] 累计 tokens: prompt=%d completion=%d total=%d", l.ID(), p, c, tot)
-	}
-}
+// 真实模型测试见 deepseek_external_test.go（外部测试包 agent_test，
+// 因其需 import component/cozeloop，与本包内测试放一起会成 import 环）。

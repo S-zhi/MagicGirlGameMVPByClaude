@@ -17,3 +17,9 @@ go mod tidy
 cd src
 kitex -module magic-girl-game -service game.v1.GameService idl/service.thrift
 ```
+
+
+
+# TODO
+
+1. CozeLoop 上报数据
