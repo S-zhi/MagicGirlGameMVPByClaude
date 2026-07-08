@@ -10,3 +10,5 @@ lark_auth_qr.png
 .claude
 logs
 backend
+.ci
+.agents

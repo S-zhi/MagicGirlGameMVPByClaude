@@ -12,6 +12,8 @@ import (
 	"magic-girl-game/src/agent/component/trace"
 )
 
+// TODO /Users/wenzhengfeng/code/agent/MagicGrilGame/src/agent/factory.go  整个函数的工厂方法太邪门，Agent工厂类，怎么只写一个 Factory 太泛化了，
+// 整体修改命名
 // Factory Agent 工厂：按配置批量生产单 Agent 对话实例（TurnLoop）。
 type Factory struct {
 	defaults FactoryConfig

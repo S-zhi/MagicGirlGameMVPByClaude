@@ -86,7 +86,7 @@ func TestTurnLoop_UnifiedTrace(t *testing.T) {
 
 	player := NewPerson("player", "玩家", "")
 	for i := 0; i < 3; i++ { // 跑 3 轮
-		player.SendMessage(loop, "问题")
+		player.SendMessage(ctx, loop, "问题")
 		if _, err := loop.DealMessage(ctx, nil); err != nil {
 			t.Fatalf("DealMessage #%d: %v", i, err)
 		}

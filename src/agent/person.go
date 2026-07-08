@@ -1,6 +1,9 @@
 package agent
 
-import "sync"
+import (
+	"context"
+	"sync"
+)
 
 // Person 真人玩家角色。它没有模型、不产生自动回复；「回答」由真人驱动：
 // 通过 SendMessage 主动向 AI 发话，AI 的回复经收信侧落入收件箱供其读取。
@@ -29,18 +32,23 @@ func (p *Person) Brief() Brief {
 }
 
 // SendMessage 主动把 content 发送给目标 Character（投递进对方待处理缓存）。
-// 之后由上层对该目标调用 DealMessage 才会真正处理并回复。
-func (p *Person) SendMessage(to Character, content string) {
-	to.receiveMessage(p.Brief(), content)
+// 之后由上层对该目标调用 DealMessage 才会真正处理并回复。ctx 透传给收信侧。
+func (p *Person) SendMessage(ctx context.Context, to Character, content string) {
+	to.receiveMessage(ctx, p.Brief(), content)
 }
 
 // SendMessageHistory 主动把 content 直接写入目标历史，默认不触发对方回复。
-func (p *Person) SendMessageHistory(to Character, content string) {
-	to.receiveHistory(p.Brief(), content)
+func (p *Person) SendMessageHistory(ctx context.Context, to Character, content string) {
+	to.receiveHistory(ctx, p.Brief(), content)
 }
 
-func (p *Person) receiveMessage(from Brief, content string) { p.record(from, content) }
-func (p *Person) receiveHistory(from Brief, content string) { p.record(from, content) }
+// Person 无模型 / 观测，收信侧不使用 ctx（签名对齐 Character 接口即可）。
+func (p *Person) receiveMessage(_ context.Context, from Brief, content string) {
+	p.record(from, content)
+}
+func (p *Person) receiveHistory(_ context.Context, from Brief, content string) {
+	p.record(from, content)
+}
 
 func (p *Person) record(from Brief, content string) {
 	msg := Message{SpeakerID: from.ID, SpeakerName: from.Name, Content: content}

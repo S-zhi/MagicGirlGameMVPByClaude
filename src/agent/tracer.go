@@ -2,8 +2,8 @@ package agent
 
 import "context"
 
-// SpanRef 一个已开启的观测 span 的引用，用于挂子 span、打标签、收尾。
-// 具体实现由观测组件（如 CozeLoop）提供；默认 noop。
+// SpanRef 一个已开启挂子 span、打标签、收尾。
+// 具体实现由观测组件（如 CozeLoop）提供；默的观测 span 的引用，用于认 noop。
 type SpanRef interface {
 	// Finish 结束 span 并上报。
 	Finish(ctx context.Context)

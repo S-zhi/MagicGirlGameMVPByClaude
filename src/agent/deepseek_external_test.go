@@ -80,8 +80,8 @@ func TestTurnLoop_DeepSeek(t *testing.T) {
 
 	// 第 1 轮：玩家（真人角色 Person，sender 传 nil）→ 莉莉艾尔
 	player := agent.NewPerson("player", "玩家", "真人参与者")
-	player.SendMessage(lily, "你好呀，今晚的审判你怎么看？")
-	player.SendMessage(lily, "偷偷告诉我你会不会出红牌？")
+	player.SendMessage(ctx, lily, "你好呀，今晚的审判你怎么看？")
+	player.SendMessage(ctx, lily, "偷偷告诉我你会不会出红牌？")
 	m1, err := lily.DealMessage(ctx, nil, agent.WithInstruction("以角色口吻回应，不要直接剧透你最终会出什么牌。"))
 	if err != nil {
 		t.Fatalf("lily.DealMessage: %v", err)
@@ -89,7 +89,7 @@ func TestTurnLoop_DeepSeek(t *testing.T) {
 	t.Logf("【玩家→莉莉艾尔（两条汇总）】回复: %s", m1.Content)
 
 	// 第 2 轮：莉莉艾尔 → 薇拉诺，薇拉诺回复自动回送
-	lily.SendMessage(vera, "薇拉诺，我们……能不能都出红牌？我不想看到任何人被处刑。")
+	lily.SendMessage(ctx, vera, "薇拉诺，我们……能不能都出红牌？我不想看到任何人被处刑。")
 	m2, err := vera.DealMessage(ctx, lily, agent.WithInstruction("以角色口吻回应对方的求和。"))
 	if err != nil {
 		t.Fatalf("vera.DealMessage: %v", err)
@@ -101,7 +101,7 @@ func TestTurnLoop_DeepSeek(t *testing.T) {
 	if from, _ := lily.Pending(); from.ID != "" {
 		t.Fatalf("薇拉诺的回复不应进入莉莉艾尔待处理缓存: from=%+v", from)
 	}
-	player.SendMessage(lily, "她这么说，你还坚持善意吗？")
+	player.SendMessage(ctx, lily, "她这么说，你还坚持善意吗？")
 	m3, err := lily.DealMessage(ctx, nil, agent.WithInstruction("结合薇拉诺刚才的话，以角色口吻简短回应。"))
 	if err != nil {
 		t.Fatalf("lily.DealMessage #2: %v", err)

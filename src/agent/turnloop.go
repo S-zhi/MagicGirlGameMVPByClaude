@@ -93,24 +93,26 @@ func (l *TurnLoop) RootTraceID() string {
 // SendMessage 发：本 Agent 主动把 content 投递进目标 Character 的待处理缓存。
 // 只是「送到」，本 Agent（及目标）都不会因此产生回复；目标需在 DealMessage
 // 时才真正处理。实现 Character 接口。DealMessage 产出回复后也用它把回复回送。
-func (l *TurnLoop) SendMessage(to Character, content string) {
-	to.receiveMessage(l.Brief(), content)
+// ctx 透传给收信侧，保证投递在调用方 trace 上下文内、链路不断裂。
+func (l *TurnLoop) SendMessage(ctx context.Context, to Character, content string) {
+	to.receiveMessage(ctx, l.Brief(), content)
 }
 
 // SendMessageHistory 发：本 Agent 主动把 content 直接写入目标 Character 的历史，
 // 默认不触发目标回复（用于告知 / 铺垫上下文）。实现 Character 接口。
-func (l *TurnLoop) SendMessageHistory(to Character, content string) {
-	to.receiveHistory(l.Brief(), content)
+func (l *TurnLoop) SendMessageHistory(ctx context.Context, to Character, content string) {
+	to.receiveHistory(ctx, l.Brief(), content)
 }
 
 // receiveMessage 收：把来自 from 的一条消息投递进本 Agent 的待处理缓存（记录
 // 发送方与内容），不触发模型调用；由后续的 DealMessage 统一结算。
 // 同一发送方连续投递多条会被汇总在一起，一轮处理。
+// ctx 由发送侧透传而来，预留供收信侧记录 trace（当前仅入缓存，暂未使用）。
 //
 // ⚠️ 风险：待处理缓存同一时刻只接受一个发送方。若缓存中已有其他角色
 // （from.ID 不一致）的未处理消息，本函数会直接 panic——上层编排必须保证
 // 先调用 DealMessage 清空缓存，再切换对话对象。
-func (l *TurnLoop) receiveMessage(from Brief, content string) {
+func (l *TurnLoop) receiveMessage(_ context.Context, from Brief, content string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.inbox != nil && l.inbox.from.ID != from.ID {
@@ -126,8 +128,8 @@ func (l *TurnLoop) receiveMessage(from Brief, content string) {
 }
 
 // receiveHistory 收：把来自 from 的一条消息直接写入历史（下轮发言可见），
-// 不触发模型调用、不进入待处理缓存。
-func (l *TurnLoop) receiveHistory(from Brief, content string) {
+// 不触发模型调用、不进入待处理缓存。ctx 预留供收信侧记录 trace。
+func (l *TurnLoop) receiveHistory(_ context.Context, from Brief, content string) {
 	l.hist.Append(schema.UserMessage(formatIncoming(from, content)))
 }
 
@@ -190,7 +192,7 @@ func (l *TurnLoop) DealMessage(ctx context.Context, sender Character, opts ...De
 	if sender != nil {
 		// 回复作为历史回送给发送方角色（写入对方历史 / 收件箱，不占用其待处理
 		// 缓存）——发送方若为 AI，需显式再 SendMessage 才会触发其下一轮处理。
-		l.SendMessageHistory(sender, out.Content)
+		l.SendMessageHistory(ctx, sender, out.Content)
 	}
 	return out, nil
 }
@@ -199,8 +201,8 @@ func (l *TurnLoop) DealMessage(ctx context.Context, sender Character, opts ...De
 // 不触发模型调用，也不进入待处理缓存。上层编排用它实现「谁该知道什么」；
 // 反馈对话的记忆隔离（R-21）即「不调用 Receive」。等价于收信侧的
 // receiveHistory，供上层无需持有发送方 Character 时直接注入。
-func (l *TurnLoop) Receive(from Brief, content string) {
-	l.receiveHistory(from, content)
+func (l *TurnLoop) Receive(ctx context.Context, from Brief, content string) {
+	l.receiveHistory(ctx, from, content)
 }
 
 // AppendHistory 直接向历史写入一条信息（不触发模型调用）。广播等群发

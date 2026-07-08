@@ -71,7 +71,7 @@ func TestTurnLoop_Lifecycle(t *testing.T) {
 	loop.Start(ctx)
 
 	// 只进历史、不触发模型调用
-	loop.Receive(Brief{ID: "vera", Name: "薇拉诺", Info: "毒舌的魔法少女"}, "你今晚站哪边？")
+	loop.Receive(ctx, Brief{ID: "vera", Name: "薇拉诺", Info: "毒舌的魔法少女"}, "你今晚站哪边？")
 	loop.AppendHistory("【全场通告】第 0 轮准备完成。")
 	if n := len(loop.History()); n != 2 {
 		t.Fatalf("Receive/AppendHistory 后历史条数 = %d, 期望 2", n)
@@ -82,8 +82,8 @@ func TestTurnLoop_Lifecycle(t *testing.T) {
 
 	// 同一发送方连发两条 → 汇总进待处理缓存，不触发模型
 	player := NewPerson("player", "玩家", "真人参与者")
-	player.SendMessage(loop, "你好")
-	player.SendMessage(loop, "今晚请多关照")
+	player.SendMessage(ctx, loop, "你好")
+	player.SendMessage(ctx, loop, "今晚请多关照")
 	if from, msgs := loop.Pending(); from.ID != "player" || len(msgs) != 2 {
 		t.Fatalf("待处理缓存异常: from=%+v msgs=%v", from, msgs)
 	}
@@ -146,7 +146,7 @@ func TestTurnLoop_SendMessagePanic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewTurnLoop: %v", err)
 	}
-	NewPerson("player", "玩家", "").SendMessage(loop, "你好")
+	NewPerson("player", "玩家", "").SendMessage(context.Background(), loop, "你好")
 
 	defer func() {
 		if r := recover(); r == nil {
@@ -155,7 +155,7 @@ func TestTurnLoop_SendMessagePanic(t *testing.T) {
 			t.Logf("按预期 panic: %v", r)
 		}
 	}()
-	NewPerson("vera", "薇拉诺", "").SendMessage(loop, "让开，我来说")
+	NewPerson("vera", "薇拉诺", "").SendMessage(context.Background(), loop, "让开，我来说")
 }
 
 // TestTurnLoop_AgentToAgent 两个 Agent 往复对话（回送走 SendMessageHistory）：
@@ -179,7 +179,7 @@ func TestTurnLoop_AgentToAgent(t *testing.T) {
 	defer vera.Stop()
 
 	// lily 主动向 vera 发话 → 进 vera 待处理缓存
-	lily.SendMessage(vera, "今晚你打算出什么牌？")
+	lily.SendMessage(ctx, vera, "今晚你打算出什么牌？")
 
 	// vera 结算并回复；回复作为历史回送给 lily
 	r1, err := vera.DealMessage(ctx, lily)
@@ -198,7 +198,7 @@ func TestTurnLoop_AgentToAgent(t *testing.T) {
 	}
 
 	// lily 要回应需显式再被 SendMessage 触发 → 进 lily 待处理缓存
-	vera.SendMessage(lily, "补一句")
+	vera.SendMessage(ctx, lily, "补一句")
 	if from, msgs := lily.Pending(); from.ID != "vera" || len(msgs) != 1 {
 		t.Fatalf("lily 待处理缓存异常: from=%+v msgs=%v", from, msgs)
 	}
@@ -216,7 +216,7 @@ func TestTurnLoop_AgentToAgent(t *testing.T) {
 	}
 
 	// sender 与缓存来源不一致时报错（不 panic）
-	vera.SendMessage(lily, "再补一句")
+	vera.SendMessage(ctx, lily, "再补一句")
 	if _, err := lily.DealMessage(ctx, NewPerson("player", "玩家", "")); err == nil {
 		t.Fatal("sender 不一致应报错")
 	}
