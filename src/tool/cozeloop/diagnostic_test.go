@@ -19,7 +19,7 @@ import (
 // 需要 .env 配置 COZELOOP_*，且显式 RUN_COZELOOP_DIAG=1 才执行。
 func TestCozeLoop_ManualSpanDiagnostic(t *testing.T) {
 	_, thisFile, _, _ := runtime.Caller(0)
-	root := filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "..") // -> 项目根
+	root := filepath.Join(filepath.Dir(thisFile), "..", "..", "..") // src/tool/cozeloop -> 项目根
 	_ = godotenv.Load(filepath.Join(root, ".env"))
 
 	if os.Getenv(EnvAPIToken) == "" || os.Getenv(EnvWorkspaceID) == "" {

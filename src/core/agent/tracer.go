@@ -13,8 +13,8 @@ type SpanRef interface {
 	TraceID() string
 }
 
-// Tracer 观测埋点抽象：把「一个 TurnLoop 实例的所有轮次」串联成一棵 trace。
-//   - StartRoot：TurnLoop 启动时开一个根 span（整实例一棵 trace）。
+// Tracer 观测埋点抽象：把「一个 MagicGirl 实例的所有轮次」串联成一棵 trace。
+//   - StartRoot：MagicGirl 启动时开一个根 span（整实例一棵 trace）。
 //   - StartChild：每轮在根之下开一个子 span，返回的 ctx 携带该子 span，
 //     使随后的模型调用自动挂在其下（root → turn → model）。
 //

@@ -7,14 +7,14 @@ import (
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 
-	"magic-girl-game/src/agent/component"
-	"magic-girl-game/src/agent/component/history"
-	"magic-girl-game/src/agent/component/trace"
+	"magic-girl-game/src/storage/history"
+	"magic-girl-game/src/tool/chatmodel"
+	"magic-girl-game/src/tool/trace"
 )
 
-// TODO /Users/wenzhengfeng/code/agent/MagicGrilGame/src/agent/factory.go  整个函数的工厂方法太邪门，Agent工厂类，怎么只写一个 Factory 太泛化了，
+// TODO src/core/agent/factory.go  整个函数的工厂方法太邪门，Agent工厂类，怎么只写一个 Factory 太泛化了，
 // 整体修改命名
-// Factory Agent 工厂：按配置批量生产单 Agent 对话实例（TurnLoop）。
+// Factory Agent 工厂：按配置批量生产单 Agent 对话实例（MagicGirl）。
 type Factory struct {
 	defaults FactoryConfig
 }
@@ -26,7 +26,7 @@ type FactoryConfig struct {
 	APIKey   string   // 空值从环境变量 DEEPSEEK_API_KEY 读取
 	Model    string   // 空值默认 deepseek-chat
 
-	// Tracer 观测器：每个 TurnLoop 实例的所有轮次会串联成一棵 trace。
+	// Tracer 观测器：每个 MagicGirl 实例的所有轮次会串联成一棵 trace。
 	// 空值用 noop（不观测）。接入 CozeLoop 时传 cozeloop.NewTracer()。
 	Tracer Tracer
 }
@@ -37,7 +37,7 @@ func NewFactory(defaults FactoryConfig) *Factory {
 }
 
 // NewTurnLoop 生产一个 Agent 对话实例。返回后需调用 Start 启动循环。
-func (f *Factory) NewTurnLoop(ctx context.Context, cfg AgentConfig) (*TurnLoop, error) {
+func (f *Factory) NewTurnLoop(ctx context.Context, cfg AgentConfig) (*MagicGirl, error) {
 	if cfg.ID == "" {
 		return nil, fmt.Errorf("factory: AgentConfig.ID 不能为空")
 	}
@@ -63,7 +63,7 @@ func (f *Factory) NewTurnLoop(ctx context.Context, cfg AgentConfig) (*TurnLoop, 
 	if tracer == nil {
 		tracer = noopTracer{}
 	}
-	l := &TurnLoop{
+	l := &MagicGirl{
 		cfg:    cfg,
 		hist:   history.NewMemory(),
 		trail:  trace.NewLog(),
@@ -74,12 +74,12 @@ func (f *Factory) NewTurnLoop(ctx context.Context, cfg AgentConfig) (*TurnLoop, 
 }
 
 // NewTurnLoops 批量生产 Agent 对话实例（ID 不可重复）。
-func (f *Factory) NewTurnLoops(ctx context.Context, cfgs []AgentConfig) ([]*TurnLoop, error) {
+func (f *Factory) NewTurnLoops(ctx context.Context, cfgs []AgentConfig) ([]*MagicGirl, error) {
 	if len(cfgs) == 0 {
 		return nil, fmt.Errorf("factory: 至少需要一个 AgentConfig")
 	}
 	seen := make(map[string]struct{}, len(cfgs))
-	out := make([]*TurnLoop, 0, len(cfgs))
+	out := make([]*MagicGirl, 0, len(cfgs))
 	for _, cfg := range cfgs {
 		if _, dup := seen[cfg.ID]; dup {
 			return nil, fmt.Errorf("factory: AgentConfig.ID %q 重复", cfg.ID)
@@ -106,7 +106,7 @@ func (f *Factory) chatModel(ctx context.Context, cfg AgentConfig) (model.BaseCha
 	if modelName == "" {
 		modelName = f.defaults.Model
 	}
-	return component.New(ctx, component.Config{
+	return chatmodel.New(ctx, chatmodel.Config{
 		Provider:    string(provider),
 		BaseURL:     f.defaults.BaseURL,
 		APIKey:      f.defaults.APIKey,

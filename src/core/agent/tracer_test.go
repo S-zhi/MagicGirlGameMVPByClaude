@@ -66,7 +66,7 @@ func (m ctxProbeModel) Stream(ctx context.Context, in []*schema.Message, opts ..
 	return schema.StreamReaderFromArray([]*schema.Message{msg}), nil
 }
 
-// TestTurnLoop_UnifiedTrace 验证「一个 TurnLoop 实例 = 一棵 trace」：
+// TestTurnLoop_UnifiedTrace 验证「一个 MagicGirl 实例 = 一棵 trace」：
 // root 只开一次；每轮一个挂在 root 下的 child；child 的 ctx 流到了模型调用；
 // 每个 child 与 root 都正确 Finish。全程零 API 费用。
 func TestTurnLoop_UnifiedTrace(t *testing.T) {

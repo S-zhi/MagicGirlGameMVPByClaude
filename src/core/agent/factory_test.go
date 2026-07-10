@@ -13,14 +13,14 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/joho/godotenv"
 
-	"magic-girl-game/src/agent/component"
+	"magic-girl-game/src/tool/chatmodel"
 )
 
-// loadDotEnv 从项目根目录加载 .env（测试的工作目录在 src/agent，向上找）。
+// loadDotEnv 从项目根目录加载 .env（测试的工作目录在 src/core/agent，向上找）。
 func loadDotEnv(t *testing.T) {
 	t.Helper()
 	_, thisFile, _, _ := runtime.Caller(0)
-	root := filepath.Join(filepath.Dir(thisFile), "..", "..") // src/agent -> 项目根
+	root := filepath.Join(filepath.Dir(thisFile), "..", "..", "..") // src/core/agent -> 项目根
 	_ = godotenv.Load(filepath.Join(root, ".env"))
 }
 
@@ -91,7 +91,7 @@ func TestTurnLoop_Lifecycle(t *testing.T) {
 		t.Fatal("SendMessage 不应触发模型调用")
 	}
 
-	// DealMessage 结算：两条消息合并为一轮；发送方为真人（无 TurnLoop）传 nil
+	// DealMessage 结算：两条消息合并为一轮；发送方为真人（无 MagicGirl）传 nil
 	m1, err := loop.DealMessage(ctx, nil, WithInstruction("简短回应"))
 	if err != nil {
 		t.Fatalf("DealMessage #1: %v", err)
@@ -158,7 +158,7 @@ func TestTurnLoop_SendMessagePanic(t *testing.T) {
 	NewPerson("vera", "薇拉诺", "").SendMessage(context.Background(), loop, "让开，我来说")
 }
 
-// TestTurnLoop_AgentToAgent 两个 Agent 往复对话（回送走 SendMessageHistory）：
+// TestTurnLoop_AgentToAgent 两个 Agent 往复对话（回送走 SendMessage+WithHistory）：
 // A.SendMessage(B) → B.DealMessage(A)，回复写入 A 的历史、不占用 A 待处理缓存；
 // 要 A 再说话需显式再 SendMessage(A)。
 func TestTurnLoop_AgentToAgent(t *testing.T) {
@@ -225,8 +225,8 @@ func TestTurnLoop_AgentToAgent(t *testing.T) {
 // TestFactory_Validation 构造校验（不发请求）。
 func TestFactory_Validation(t *testing.T) {
 	loadDotEnv(t)
-	if os.Getenv(component.EnvAPIKey) == "" {
-		t.Setenv(component.EnvAPIKey, "test-key") // 只走构造，不发请求
+	if os.Getenv(chatmodel.EnvAPIKey) == "" {
+		t.Setenv(chatmodel.EnvAPIKey, "test-key") // 只走构造，不发请求
 	}
 	f := NewFactory(FactoryConfig{})
 	ctx := context.Background()
@@ -253,4 +253,5 @@ func TestFactory_Validation(t *testing.T) {
 }
 
 // 真实模型测试见 deepseek_external_test.go（外部测试包 agent_test，
-// 因其需 import component/cozeloop，与本包内测试放一起会成 import 环）。
+// 因其需 import tool/chatmodel、tool/cozeloop（后者 import 本包），
+// 与本包内测试放一起会成 import 环）。

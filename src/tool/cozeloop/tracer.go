@@ -5,10 +5,10 @@ import (
 
 	"github.com/coze-dev/cozeloop-go"
 
-	"magic-girl-game/src/agent"
+	"magic-girl-game/src/core/agent"
 )
 
-// Tracer 用 CozeLoop 实现 agent.Tracer：把一个 TurnLoop 实例的所有轮次
+// Tracer 用 CozeLoop 实现 agent.Tracer：把一个 MagicGirl 实例的所有轮次
 // 串联成一棵 trace（root span → 每轮 turn span → 模型 span 自动嵌套）。
 //
 // 依赖 CozeLoop 默认 client：Setup（或任意 NewClient）会设置它；未配置时
@@ -39,7 +39,7 @@ func (s spanRef) TraceID() string {
 	return s.span.GetTraceID()
 }
 
-// StartRoot 为 TurnLoop 实例开根 span（一实例一棵 trace）。
+// StartRoot 为 MagicGirl 实例开根 span（一实例一棵 trace）。
 func (Tracer) StartRoot(ctx context.Context, name string, tags map[string]any) (context.Context, agent.SpanRef) {
 	ctx, span := cozeloop.StartSpan(ctx, name, "custom")
 	if len(tags) > 0 {

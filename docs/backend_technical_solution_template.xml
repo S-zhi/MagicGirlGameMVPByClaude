@@ -1,0 +1,540 @@
+<title>后端技术方案模板｜个人开发者可执行版</title>
+
+<h1>使用说明</h1>
+<p>本模板用于生成一份可落地的后端技术方案，适合个人开发者或小团队在开发前明确“要做什么、怎么设计、怎么写代码、后续怎么扩展”。</p>
+<callout emoji="📌" background-color="light-blue" border-color="blue">
+  <p>使用原则：不要写空泛背景，不要堆概念。每一节都要能帮助你做开发决策，或者能变成后续任务清单。</p>
+</callout>
+
+<h2>0.1 标题规范</h2>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">层级</th>
+      <th background-color="light-gray">命名方式</th>
+      <th background-color="light-gray">示例</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>一级标题</td>
+      <td>用“大类目的 + 章节职责”命名，控制在 10 个字左右。</td>
+      <td>一、MVP 范围与核心模块</td>
+    </tr>
+    <tr>
+      <td>二级标题</td>
+      <td>用“编号 + 具体设计对象”命名，避免抽象词。</td>
+      <td>1.3 核心模块拆分</td>
+    </tr>
+    <tr>
+      <td>三级标题</td>
+      <td>只在需要拆分字段、流程、规则时使用。</td>
+      <td>4.2.1 异常处理</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>0.2 填写方式</h2>
+<ul>
+  <li>把所有 [占位内容] 替换为你的项目真实内容。</li>
+  <li>如果某一节当前不做，写“本期不做”，并说明原因。</li>
+  <li>表格优先写“决策结果”，不要写长篇解释。</li>
+  <li>接口、状态机、存储、幂等必须写清楚，这是后端方案的核心。</li>
+  <li>最后用检查清单确认文档是否能指导开发。</li>
+</ul>
+
+<h1>一、MVP 范围与核心模块</h1>
+<p>本章用于确认当前版本到底要做什么。个人开发者最容易的问题是范围过大，所以这一章要写得具体、可验收。</p>
+
+<h2>1.1 项目一句话说明</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：用一句话说明产品是什么、用户做什么、后端需要支撑什么核心闭环。不要写行业背景。</p>
+</callout>
+<p>[项目名] 是一个 [产品类型]，用户通过 [核心操作] 完成 [核心体验]。后端需要支撑 [核心流程]，并保证 [最重要的结果] 可控、稳定、可复现。</p>
+
+<h2>1.2 MVP 必做能力</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：只写本期一定要交付的能力。每一项都要有验收标准，避免写成愿望清单。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">能力</th>
+      <th background-color="light-gray">说明</th>
+      <th background-color="light-gray">验收标准</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[能力 1]</td><td>[这个能力做什么]</td><td>[怎么证明它完成了]</td></tr>
+    <tr><td>[能力 2]</td><td>[这个能力做什么]</td><td>[怎么证明它完成了]</td></tr>
+    <tr><td>[能力 3]</td><td>[这个能力做什么]</td><td>[怎么证明它完成了]</td></tr>
+  </tbody>
+</table>
+
+<h2>1.3 核心模块设计</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：这一节不是写“模块为什么重要”，而是引导你把模块拆成能开发的任务。每个模块都要回答：谁触发、需要什么输入、内部做哪几步、输出什么、保存什么、怎么验收。</p>
+</callout>
+
+<h3>1.3.1 先按主流程拆模块</h3>
+<p>先不要从技术名词开始拆模块。先写用户或系统会发生的动作，再把相邻动作归到同一个模块里。</p>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">步骤</th>
+      <th background-color="light-gray">你要问自己的问题</th>
+      <th background-color="light-gray">产出</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1. 列主流程</td><td>用户从开始到完成核心闭环，会依次做哪些动作？</td><td>[动作 1] -&gt; [动作 2] -&gt; [动作 3]</td></tr>
+    <tr><td>2. 找状态变化</td><td>每个动作会改变什么状态或数据？</td><td>[状态 A]、[状态 B]、[记录 C]</td></tr>
+    <tr><td>3. 找规则判断</td><td>哪些地方需要后端判断“能不能做、怎么算结果”？</td><td>[规则 1]、[规则 2]</td></tr>
+    <tr><td>4. 找外部依赖</td><td>哪些地方要调用模型、支付、文件、消息、第三方接口？</td><td>[外部能力 1]、[外部能力 2]</td></tr>
+    <tr><td>5. 合并成模块</td><td>哪些动作共享同一批数据和规则？</td><td>[模块 1]、[模块 2]、[模块 3]</td></tr>
+  </tbody>
+</table>
+
+<h3>1.3.2 模块总览表</h3>
+<p>总览表只用于确认优先级和边界，不要在这里写长篇解释。重点是看清楚哪个模块先做、入口是什么、做到什么程度算完成。</p>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">优先级</th>
+      <th background-color="light-gray">模块</th>
+      <th background-color="light-gray">入口动作</th>
+      <th background-color="light-gray">核心处理</th>
+      <th background-color="light-gray">完成标准</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>P0</td><td>[模块名]</td><td>[用户 / 系统触发什么]</td><td>[内部最关键的 1 件事]</td><td>[怎样证明能用了]</td></tr>
+    <tr><td>P0</td><td>[模块名]</td><td>[用户 / 系统触发什么]</td><td>[内部最关键的 1 件事]</td><td>[怎样证明能用了]</td></tr>
+    <tr><td>P1</td><td>[模块名]</td><td>[用户 / 系统触发什么]</td><td>[内部最关键的 1 件事]</td><td>[怎样证明体验提升了]</td></tr>
+    <tr><td>P2</td><td>[模块名]</td><td>[用户 / 系统触发什么]</td><td>[内部最关键的 1 件事]</td><td>[为什么可以后验收]</td></tr>
+  </tbody>
+</table>
+
+<h3>1.3.3 单个模块设计卡片</h3>
+<p>每个 P0 模块都复制一份这个卡片来填。填完后，基本就能知道这个模块应该写哪些函数、哪些接口、哪些存储。</p>
+<table>
+  <tbody>
+    <tr><th background-color="light-gray">模块名</th><td>[例如：对局编排模块]</td></tr>
+    <tr><th background-color="light-gray">模块目标</th><td>[这个模块完成后，用户或系统能做成什么事]</td></tr>
+    <tr><th background-color="light-gray">入口动作</th><td>[哪个接口 / 按钮 / 系统任务会触发它]</td></tr>
+    <tr><th background-color="light-gray">输入数据</th><td>[需要哪些字段；哪些来自前端，哪些来自存储，哪些来自外部服务]</td></tr>
+    <tr><th background-color="light-gray">处理步骤</th><td>1. [校验当前状态]<br/>2. [读取必要数据]<br/>3. [执行核心规则]<br/>4. [写入结果]<br/>5. [返回响应]</td></tr>
+    <tr><th background-color="light-gray">输出结果</th><td>[返回给前端什么；写入哪些业务结果]</td></tr>
+    <tr><th background-color="light-gray">需要保存的数据</th><td>[状态、记录、日志、幂等结果等]</td></tr>
+    <tr><th background-color="light-gray">最小实现</th><td>[为了跑通 MVP，第一版只做什么]</td></tr>
+    <tr><th background-color="light-gray">暂不实现</th><td>[这个模块里先不做什么，避免做复杂]</td></tr>
+    <tr><th background-color="light-gray">验收方式</th><td>[调用哪个接口 / 执行哪个流程后，看到什么结果算通过]</td></tr>
+  </tbody>
+</table>
+
+<h3>1.3.4 从模块卡片拆成开发任务</h3>
+<p>模块卡片填完后，再拆开发任务。不要直接从“模块名”开写代码，否则容易写成大函数。</p>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">任务类型</th>
+      <th background-color="light-gray">从哪里来</th>
+      <th background-color="light-gray">任务示例</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>数据结构</td><td>来自“输入数据、输出结果、需要保存的数据”。</td><td>定义 [Model / DTO / Entity]。</td></tr>
+    <tr><td>核心函数</td><td>来自“处理步骤”。</td><td>实现 [校验函数]、[规则函数]、[状态推进函数]。</td></tr>
+    <tr><td>接口实现</td><td>来自“入口动作”。</td><td>实现 [接口名] Handler。</td></tr>
+    <tr><td>存储实现</td><td>来自“需要保存的数据”。</td><td>实现 [Repository] 的内存版。</td></tr>
+    <tr><td>验收脚本</td><td>来自“验收方式”。</td><td>跑通 [完整流程 / 单接口调用]。</td></tr>
+  </tbody>
+</table>
+
+<h2>1.4 本期不做范围</h2>
+<callout emoji="❗" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：这一节很重要。它用来防止需求膨胀。写清楚“不做什么”和“为什么不做”。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">不做项</th>
+      <th background-color="light-gray">原因</th>
+      <th background-color="light-gray">后续是否预留</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[不做项 1]</td><td>[本期不做原因]</td><td>[是 / 否，如何预留]</td></tr>
+    <tr><td>[不做项 2]</td><td>[本期不做原因]</td><td>[是 / 否，如何预留]</td></tr>
+  </tbody>
+</table>
+
+<h2>1.5 推荐开发顺序</h2>
+<callout emoji="✅" background-color="light-green" border-color="green">
+  <p>填写提示：把开发顺序写成可以执行的步骤。每一步都应该能单独验证。</p>
+</callout>
+<ol>
+  <li seq="auto">先实现 [最小状态存储 / 核心数据结构]。</li>
+  <li seq="auto">实现 [核心状态机 / 核心规则]。</li>
+  <li seq="auto">实现 [最关键接口 1]、[最关键接口 2]。</li>
+  <li seq="auto">接入 [外部能力 / AI / 支付 / 文件等] 的 mock 版本。</li>
+  <li seq="auto">跑通一条完整主流程。</li>
+  <li seq="auto">补齐异常、幂等、观测和持久化。</li>
+</ol>
+
+<h1>二、后端总体架构</h1>
+<p>本章用于说明技术选型和总体后端设计。重点是“为什么这样选”，不是把所有技术名词列一遍。</p>
+
+<h2>2.1 技术选型</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：只写确定要用的技术。个人项目优先选择你已经会、项目已经有、能最快跑通闭环的方案。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">方向</th>
+      <th background-color="light-gray">选型</th>
+      <th background-color="light-gray">原因</th>
+      <th background-color="light-gray">替代方案</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>服务框架</td><td>[框架]</td><td>[选择原因]</td><td>[可选替代]</td></tr>
+    <tr><td>接口协议</td><td>[REST / RPC / GraphQL 等]</td><td>[选择原因]</td><td>[可选替代]</td></tr>
+    <tr><td>存储</td><td>[内存 / Redis / MySQL / PostgreSQL 等]</td><td>[选择原因]</td><td>[可选替代]</td></tr>
+    <tr><td>外部依赖</td><td>[AI / 支付 / 文件 / 消息等]</td><td>[选择原因]</td><td>[可选替代]</td></tr>
+    <tr><td>观测</td><td>[日志 / Trace / Metrics]</td><td>[选择原因]</td><td>[可选替代]</td></tr>
+  </tbody>
+</table>
+
+<h2>2.2 系统分层</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：这一节用于避免 Handler 里堆满业务逻辑。每一层只写自己的职责。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">层级</th>
+      <th background-color="light-gray">职责</th>
+      <th background-color="light-gray">建议目录</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>接口层</td><td>请求接入、参数校验、响应转换。</td><td>[目录]</td></tr>
+    <tr><td>应用层</td><td>组织用例流程，调用领域层和基础设施。</td><td>[目录]</td></tr>
+    <tr><td>领域层</td><td>封装核心规则、状态机、领域模型。</td><td>[目录]</td></tr>
+    <tr><td>基础设施层</td><td>存储、外部服务、配置、日志、观测。</td><td>[目录]</td></tr>
+  </tbody>
+</table>
+
+<h2>2.3 调用链路</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：用步骤说明一次请求从入口到返回怎么走。复杂系统可以补流程图。</p>
+</callout>
+<ol>
+  <li seq="auto">客户端调用 [接口入口]。</li>
+  <li seq="auto">接口层完成 [参数校验 / 身份校验 / 请求转换]。</li>
+  <li seq="auto">应用层读取 [当前状态 / 必要数据]。</li>
+  <li seq="auto">领域层执行 [核心规则 / 状态判断]。</li>
+  <li seq="auto">基础设施层写入 [存储 / 外部服务]。</li>
+  <li seq="auto">接口层返回 [响应对象 / 错误码]。</li>
+</ol>
+
+<h2>2.4 目录结构建议</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：目录结构不要过度设计。只要能清楚区分接口、用例、领域规则和基础设施即可。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">目录</th>
+      <th background-color="light-gray">放什么</th>
+      <th background-color="light-gray">不放什么</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[目录 1]</td><td>[职责]</td><td>[不应放的内容]</td></tr>
+    <tr><td>[目录 2]</td><td>[职责]</td><td>[不应放的内容]</td></tr>
+    <tr><td>[目录 3]</td><td>[职责]</td><td>[不应放的内容]</td></tr>
+  </tbody>
+</table>
+
+<h1>三、领域模型与接口设计</h1>
+<p>本章是技术方案的核心。这里要把状态、规则和接口写清楚。后续开发基本按这一章落地。</p>
+
+<h2>3.1 领域模型设计</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：领域模型不是数据库表。先描述业务对象，再考虑怎么存。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">模型</th>
+      <th background-color="light-gray">含义</th>
+      <th background-color="light-gray">关键字段</th>
+      <th background-color="light-gray">状态变化</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[模型名]</td><td>[它代表什么业务对象]</td><td>[字段 1、字段 2、字段 3]</td><td>[何时创建 / 修改 / 结束]</td></tr>
+    <tr><td>[模型名]</td><td>[它代表什么业务对象]</td><td>[字段 1、字段 2、字段 3]</td><td>[何时创建 / 修改 / 结束]</td></tr>
+  </tbody>
+</table>
+
+<h2>3.2 状态机设计</h2>
+<callout emoji="❗" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：只要产品有“流程阶段”，就应该写状态机。状态机用于防止非法跳转和重复操作。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">阶段</th>
+      <th background-color="light-gray">允许操作</th>
+      <th background-color="light-gray">进入下一阶段条件</th>
+      <th background-color="light-gray">禁止行为</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[阶段 1]</td><td>[允许接口 / 动作]</td><td>[条件]</td><td>[不能做什么]</td></tr>
+    <tr><td>[阶段 2]</td><td>[允许接口 / 动作]</td><td>[条件]</td><td>[不能做什么]</td></tr>
+    <tr><td>[终态]</td><td>[只读操作]</td><td>无</td><td>不能继续推进</td></tr>
+  </tbody>
+</table>
+
+<h2>3.3 核心规则设计</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：把必须确定性执行的规则写在这里。凡是会影响钱、分数、权限、排名、库存、状态的逻辑，都不要交给不稳定外部输出直接决定。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">规则</th>
+      <th background-color="light-gray">输入</th>
+      <th background-color="light-gray">输出</th>
+      <th background-color="light-gray">边界情况</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[规则名]</td><td>[输入数据]</td><td>[计算结果]</td><td>[异常 / 边界]</td></tr>
+    <tr><td>[规则名]</td><td>[输入数据]</td><td>[计算结果]</td><td>[异常 / 边界]</td></tr>
+  </tbody>
+</table>
+
+<h2>3.4 接口协议设计</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：接口只允许客户端提交“动作”，不要允许客户端直接提交“结果”。例如提交选择可以，提交最终分数不可以。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">接口</th>
+      <th background-color="light-gray">职责</th>
+      <th background-color="light-gray">请求关键字段</th>
+      <th background-color="light-gray">响应关键字段</th>
+      <th background-color="light-gray">实现重点</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[接口名]</td><td>[做什么]</td><td>[字段]</td><td>[字段]</td><td>[校验 / 幂等 / 权限]</td></tr>
+    <tr><td>[接口名]</td><td>[做什么]</td><td>[字段]</td><td>[字段]</td><td>[校验 / 幂等 / 权限]</td></tr>
+  </tbody>
+</table>
+
+<h2>3.5 权限与可见性设计</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：明确用户能看什么、不能看什么；客户端能传什么、不能传什么。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">对象</th>
+      <th background-color="light-gray">谁能读</th>
+      <th background-color="light-gray">谁能写</th>
+      <th background-color="light-gray">限制</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[数据 / 操作]</td><td>[角色]</td><td>[角色]</td><td>[限制说明]</td></tr>
+    <tr><td>[数据 / 操作]</td><td>[角色]</td><td>[角色]</td><td>[限制说明]</td></tr>
+  </tbody>
+</table>
+
+<h1>四、工程落地规范</h1>
+<p>本章用于约束代码怎么写，避免后期难维护。重点不是“讲道理”，而是明确具体工程规则。</p>
+
+<h2>4.1 数据存储与一致性设计</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：先定义 Repository 接口，再决定 MVP 用内存还是数据库。这样后续替换存储成本最低。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">Repository</th>
+      <th background-color="light-gray">职责</th>
+      <th background-color="light-gray">MVP 实现</th>
+      <th background-color="light-gray">生产实现</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[Repository 名]</td><td>[保存什么]</td><td>[内存 / 文件 / SQLite 等]</td><td>[Redis / DB 等]</td></tr>
+    <tr><td>[Repository 名]</td><td>[保存什么]</td><td>[内存 / 文件 / SQLite 等]</td><td>[Redis / DB 等]</td></tr>
+  </tbody>
+</table>
+
+<h2>4.2 异常处理规范</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：异常要能指导前端处理，也要方便你自己排查。不要只返回“系统错误”。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">错误场景</th>
+      <th background-color="light-gray">错误码</th>
+      <th background-color="light-gray">前端处理</th>
+      <th background-color="light-gray">日志要求</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[场景]</td><td>[错误码]</td><td>[提示 / 重试 / 跳转]</td><td>[记录字段]</td></tr>
+    <tr><td>[场景]</td><td>[错误码]</td><td>[提示 / 重试 / 跳转]</td><td>[记录字段]</td></tr>
+  </tbody>
+</table>
+
+<h2>4.3 幂等设计规范</h2>
+<callout emoji="❗" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：凡是前端可能重试、用户可能重复点击、网络可能超时的写操作，都要考虑幂等。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">操作</th>
+      <th background-color="light-gray">幂等键</th>
+      <th background-color="light-gray">重复调用返回</th>
+      <th background-color="light-gray">实现方式</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[写操作]</td><td>[client_token / business_key]</td><td>[返回旧结果]</td><td>[存储 / 锁 / 唯一索引]</td></tr>
+    <tr><td>[写操作]</td><td>[client_token / business_key]</td><td>[返回旧结果]</td><td>[存储 / 锁 / 唯一索引]</td></tr>
+  </tbody>
+</table>
+
+<h2>4.4 安全边界规范</h2>
+<callout emoji="❗" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：列出客户端、外部服务、AI 或第三方输入不能直接决定的内容。</p>
+</callout>
+<ul>
+  <li>客户端不能直接提交：[敏感结果 / 分数 / 权限 / 金额 / 排名]。</li>
+  <li>客户端只能请求：[动作]，最终结果由后端计算。</li>
+  <li>外部服务失败时：[降级策略]。</li>
+  <li>密钥只能通过：[环境变量 / 密钥管理] 配置，不写入代码和日志。</li>
+  <li>所有外部输入必须做：[长度限制 / 枚举校验 / 权限校验]。</li>
+</ul>
+
+<h2>4.5 可观测性规范</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：个人项目也要留最小观测，否则出了问题很难定位。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">观测类型</th>
+      <th background-color="light-gray">记录字段</th>
+      <th background-color="light-gray">用途</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>业务观测</td><td>[业务 ID、状态、阶段、结果]</td><td>判断核心流程是否跑通。</td></tr>
+    <tr><td>系统观测</td><td>[耗时、错误率、状态码]</td><td>判断服务是否稳定。</td></tr>
+    <tr><td>外部依赖观测</td><td>[调用耗时、失败率、重试次数]</td><td>定位第三方问题。</td></tr>
+  </tbody>
+</table>
+
+<h1>五、未来演进与发布保障</h1>
+<p>本章放未来内容。它不应该阻塞 MVP，但写代码时要避免把后续演进路线堵死。</p>
+
+<h2>5.1 配置项清单</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：把未来可能调整的参数做成配置，不要散落在代码里。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">配置项</th>
+      <th background-color="light-gray">默认值</th>
+      <th background-color="light-gray">用途</th>
+      <th background-color="light-gray">是否允许热更新</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[配置项]</td><td>[默认值]</td><td>[用途]</td><td>[是 / 否]</td></tr>
+    <tr><td>[配置项]</td><td>[默认值]</td><td>[用途]</td><td>[是 / 否]</td></tr>
+  </tbody>
+</table>
+
+<h2>5.2 部署与发布流程</h2>
+<callout emoji="✅" background-color="light-green" border-color="green">
+  <p>填写提示：流程要简单，能让你每次发布前知道该检查什么。</p>
+</callout>
+<ol>
+  <li seq="auto">更新接口协议或配置。</li>
+  <li seq="auto">运行最快的编译或静态检查。</li>
+  <li seq="auto">启动服务，确认核心接口可用。</li>
+  <li seq="auto">跑通一条完整主流程。</li>
+  <li seq="auto">检查日志、错误码、request_id、trace_id 是否可用。</li>
+  <li seq="auto">部署到测试环境或正式环境。</li>
+  <li seq="auto">发布后观察 [核心指标]。</li>
+</ol>
+
+<h2>5.3 扩展性设计</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：扩展性不是现在全做，而是现在不要写死。写清楚哪些地方未来要替换或增强。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">扩展点</th>
+      <th background-color="light-gray">当前实现</th>
+      <th background-color="light-gray">未来实现</th>
+      <th background-color="light-gray">现在需要预留什么</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>[扩展点]</td><td>[当前方案]</td><td>[未来方案]</td><td>[接口 / 配置 / 抽象]</td></tr>
+    <tr><td>[扩展点]</td><td>[当前方案]</td><td>[未来方案]</td><td>[接口 / 配置 / 抽象]</td></tr>
+  </tbody>
+</table>
+
+<h2>5.4 后续演进路线</h2>
+<callout emoji="💡" background-color="light-yellow" border-color="yellow">
+  <p>填写提示：按阶段写，不要把未来所有想法都塞进 MVP。</p>
+</callout>
+<table>
+  <thead>
+    <tr>
+      <th background-color="light-gray">阶段</th>
+      <th background-color="light-gray">目标</th>
+      <th background-color="light-gray">新增能力</th>
+      <th background-color="light-gray">前置条件</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>阶段一</td><td>跑通 MVP</td><td>[能力]</td><td>[条件]</td></tr>
+    <tr><td>阶段二</td><td>提升稳定性</td><td>[能力]</td><td>[条件]</td></tr>
+    <tr><td>阶段三</td><td>扩展产品能力</td><td>[能力]</td><td>[条件]</td></tr>
+  </tbody>
+</table>
+
+<h1>最终检查清单</h1>
+<checkbox done="false">是否明确写清楚 MVP 必做能力和本期不做范围？</checkbox>
+<checkbox done="false">核心模块是否从主流程、状态变化、规则判断和外部依赖中拆出来？</checkbox>
+<checkbox done="false">每个 P0 模块是否都填了模块设计卡片？</checkbox>
+<checkbox done="false">每个 P0 模块是否能拆成数据结构、核心函数、接口实现、存储实现和验收方式？</checkbox>
+<checkbox done="false">技术选型是否说明了选择原因，而不是只列技术名词？</checkbox>
+<checkbox done="false">状态机是否写清楚每个阶段允许什么、禁止什么？</checkbox>
+<checkbox done="false">接口是否只允许客户端提交动作，不允许直接提交最终结果？</checkbox>
+<checkbox done="false">写操作是否都有幂等策略？</checkbox>
+<checkbox done="false">异常码是否能指导前端处理和后端排查？</checkbox>
+<checkbox done="false">敏感信息和外部输入是否有安全边界？</checkbox>
+<checkbox done="false">部署前是否有最小可执行检查流程？</checkbox>
+<checkbox done="false">未来扩展是否只预留必要接口，而不是提前过度实现？</checkbox>

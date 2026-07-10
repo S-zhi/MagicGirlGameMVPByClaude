@@ -1,9 +1,9 @@
 // Package agent 提供 Agent Factory：批量生产「带完整生命周期管理的单 Agent
-// 对话实例（TurnLoop）」。
+// 对话实例（MagicGirl）」。
 //
 // 分层约定：本层只负责单个 Agent 的对话循环（入队 → 组装上下文 → 模型调用 →
 // 事件消费 → 历史落地 → 链路记录）；多个 Agent 之间的消息编排由上层游戏
-// 编排层持有多个 TurnLoop 实例来完成。
+// 编排层持有多个 MagicGirl 实例来完成。
 package agent
 
 import (
@@ -74,6 +74,19 @@ type Input struct {
 	Instruction string
 
 	reply chan turnResult // DealMessage 同步等待用
+}
+
+// SendOption SendMessage 的可选参数，用于区分投递方式（默认进待处理缓存）。
+type SendOption func(*sendOptions)
+
+type sendOptions struct {
+	history bool
+}
+
+// WithHistory 让本次 SendMessage 直接写入目标的历史（不进待处理缓存、
+// 默认不触发对方回复），用于告知 / 铺垫上下文。DealMessage 的回复回送即走它。
+func WithHistory() SendOption {
+	return func(o *sendOptions) { o.history = true }
 }
 
 // DealOption DealMessage 的可选参数（后续人物角色等扩展也从这里进）。

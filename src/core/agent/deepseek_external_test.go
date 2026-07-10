@@ -10,32 +10,32 @@ import (
 
 	"github.com/joho/godotenv"
 
-	"magic-girl-game/src/agent"
-	"magic-girl-game/src/agent/component"
-	"magic-girl-game/src/agent/component/cozeloop"
+	"magic-girl-game/src/core/agent"
+	"magic-girl-game/src/tool/chatmodel"
+	"magic-girl-game/src/tool/cozeloop"
 )
 
-// 外部测试包（agent_test）：需要 import component/cozeloop（它 import agent），
+// 外部测试包（agent_test）：需要 import tool/cozeloop（它 import core/agent），
 // 放在包内测试会形成 import 环，故独立于此。
 
 func loadDotEnvExt(t *testing.T) {
 	t.Helper()
 	_, thisFile, _, _ := runtime.Caller(0)
-	root := filepath.Join(filepath.Dir(thisFile), "..", "..") // src/agent -> 项目根
+	root := filepath.Join(filepath.Dir(thisFile), "..", "..", "..") // src/core/agent -> 项目根
 	_ = godotenv.Load(filepath.Join(root, ".env"))
 }
 
 // TestTurnLoop_DeepSeek 真实模型测试（会产生 API 费用！）。
 // 双重门禁：.env 配置 DEEPSEEK_API_KEY 且显式 RUN_LLM_TESTS=1 才执行：
 //
-//	RUN_LLM_TESTS=1 go test ./src/agent/ -run TestTurnLoop_DeepSeek -v
+//	RUN_LLM_TESTS=1 go test ./src/core/agent/ -run TestTurnLoop_DeepSeek -v
 //
 // 共 3 次模型调用：玩家→莉莉艾尔 1 次；莉莉艾尔↔薇拉诺往复各 1 次。
-// 每个 TurnLoop 实例的所有轮次会在 CozeLoop 上串成一棵 trace（root→turn→model）。
+// 每个 MagicGirl 实例的所有轮次会在 CozeLoop 上串成一棵 trace（root→turn→model）。
 func TestTurnLoop_DeepSeek(t *testing.T) {
 	loadDotEnvExt(t)
-	if os.Getenv(component.EnvAPIKey) == "" {
-		t.Skipf("未配置 %s（.env），跳过", component.EnvAPIKey)
+	if os.Getenv(chatmodel.EnvAPIKey) == "" {
+		t.Skipf("未配置 %s（.env），跳过", chatmodel.EnvAPIKey)
 	}
 	if os.Getenv("RUN_LLM_TESTS") != "1" {
 		t.Skip("真实 API 调用会产生费用，需显式 RUN_LLM_TESTS=1 才执行")
@@ -49,7 +49,7 @@ func TestTurnLoop_DeepSeek(t *testing.T) {
 	defer shutdown() // 退出前 flush，确保 span 上报完成
 	t.Logf("CozeLoop 上报: enabled=%v", enabled)
 
-	// 注入 CozeLoop Tracer：让每个 TurnLoop 实例的多轮串成一棵 trace
+	// 注入 CozeLoop Tracer：让每个 MagicGirl 实例的多轮串成一棵 trace
 	f := agent.NewFactory(agent.FactoryConfig{Tracer: cozeloop.NewTracer()})
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
@@ -109,7 +109,7 @@ func TestTurnLoop_DeepSeek(t *testing.T) {
 	t.Logf("【玩家追问→莉莉艾尔（含薇拉诺上下文）】回复: %s", m3.Content)
 
 	// 输出两条链路的完整检测数据
-	for _, l := range []*agent.TurnLoop{lily, vera} {
+	for _, l := range []*agent.MagicGirl{lily, vera} {
 		for _, tr := range l.Trace() {
 			t.Logf("链路[%s] 第%d轮 耗时=%v tokens=%d/%d/%d 事件=%d 输入=%v 回复=%q err=%q",
 				tr.AgentID, tr.Seq, tr.Latency.Round(time.Millisecond),

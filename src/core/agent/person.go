@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"sync"
 )
 
@@ -22,6 +23,7 @@ type Person struct {
 func NewPerson(id, name, brief string) *Person {
 	return &Person{id: id, name: name, brief: brief}
 }
+func (l *Person) Name() string { return l.name }
 
 // ID 唯一标识。
 func (p *Person) ID() string { return p.id }
@@ -31,18 +33,22 @@ func (p *Person) Brief() Brief {
 	return Brief{ID: p.id, Name: p.name, Info: p.brief}
 }
 
-// SendMessage 主动把 content 发送给目标 Character（投递进对方待处理缓存）。
-// 之后由上层对该目标调用 DealMessage 才会真正处理并回复。ctx 透传给收信侧。
-func (p *Person) SendMessage(ctx context.Context, to Character, content string) {
-	to.receiveMessage(ctx, p.Brief(), content)
+// SendMessage 主动把 content 发送给目标 Player。默认投递进对方待处理缓存，
+// 由上层对该目标调用 DealMessage 才会真正处理并回复；带 WithHistory 选项时
+// 直接写入对方历史（不触发回复）。ctx 透传给收信侧。
+func (p *Person) SendMessage(ctx context.Context, to Player, content string, opts ...SendOption) {
+	dispatchSend(ctx, p.Brief(), to, content, opts)
 }
 
-// SendMessageHistory 主动把 content 直接写入目标历史，默认不触发对方回复。
-func (p *Person) SendMessageHistory(ctx context.Context, to Character, content string) {
-	to.receiveHistory(ctx, p.Brief(), content)
+// DealMessage 实现 Player 接口。Person 是真人角色，没有模型、不产生自动回复：
+// 收到的消息已实时落入收件箱（Received/OnReceive），「处理并回复」由真人在
+// 上层显式 SendMessage 完成。因此这里返回明确错误，防止编排层误把真人当
+// AI 驱动。
+func (p *Person) DealMessage(_ context.Context, _ Player, _ ...DealOption) (Message, error) {
+	return Message{}, fmt.Errorf("person %s: 真人角色不支持 DealMessage，请由真人通过 SendMessage 回复", p.id)
 }
 
-// Person 无模型 / 观测，收信侧不使用 ctx（签名对齐 Character 接口即可）。
+// Person 无模型 / 观测，收信侧不使用 ctx（签名对齐 Player 接口即可）。
 func (p *Person) receiveMessage(_ context.Context, from Brief, content string) {
 	p.record(from, content)
 }
@@ -87,5 +93,5 @@ func (p *Person) OnReceive(fn func(Message)) {
 	p.mu.Unlock()
 }
 
-// 编译期断言：Person 满足 Character。
-var _ Character = (*Person)(nil)
+// 编译期断言：Person 满足 Player。
+var _ Player = (*Person)(nil)

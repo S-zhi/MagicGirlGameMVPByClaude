@@ -1,4 +1,6 @@
-package main
+// Package handler API 网关层：实现 Kitex GameService 的 RPC Handler。
+// 只做协议转换与基础校验，业务流程编排在 service 层。
+package handler
 
 import (
 	"context"

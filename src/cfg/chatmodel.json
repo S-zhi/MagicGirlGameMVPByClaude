@@ -1,0 +1,88 @@
+{
+  "ark": {
+    "api_key":    "ARK_API_KEY",
+    "model_name": "ARK_MODEL",
+    "base_url":   "ARK_BASE_URL"
+  },
+  "arkbot": {
+    "api_key":    "ARKBOT_API_KEY",
+    "model_name": "ARKBOT_MODEL",
+    "base_url":   "ARKBOT_BASE_URL"
+  },
+  "claude": {
+    "api_key":    "ANTHROPIC_API_KEY",
+    "model_name": "CLAUDE_MODEL",
+    "base_url":   "ANTHROPIC_BASE_URL"
+  },
+  "deepseek": {
+    "api_key":    "DEEPSEEK_API_KEY",
+    "model_name": "DEEPSEEK_MODEL",
+    "base_url":   "DEEPSEEK_BASE_URL"
+  },
+  "gemini": {
+    "api_key":    "GEMINI_API_KEY",
+    "model_name": "GEMINI_MODEL",
+    "base_url":   "GEMINI_BASE_URL"
+  },
+  "ollama": {
+    "api_key":    "OLLAMA_API_KEY",
+    "model_name": "OLLAMA_MODEL",
+    "base_url":   "OLLAMA_BASE_URL"
+  },
+  "openai": {
+    "api_key":    "OPENAI_API_KEY",
+    "model_name": "OPENAI_MODEL",
+    "base_url":   "OPENAI_BASE_URL"
+  },
+  "qianfan": {
+    "api_key":    "QIANFAN_API_KEY",
+    "model_name": "QIANFAN_MODEL",
+    "base_url":   "QIANFAN_BASE_URL"
+  },
+  "qwen": {
+    "api_key":    "DASHSCOPE_API_KEY",
+    "model_name": "QWEN_MODEL",
+    "base_url":   "DASHSCOPE_BASE_URL"
+  },
+  "zhipuai": {
+    "api_key":    "ZHIPUAI_API_KEY",
+    "model_name": "ZHIPUAI_MODEL",
+    "base_url":   "ZHIPUAI_BASE_URL"
+  },
+  "moonshot": {
+    "api_key":    "MOONSHOT_API_KEY",
+    "model_name": "MOONSHOT_MODEL",
+    "base_url":   "MOONSHOT_BASE_URL"
+  },
+  "baichuan": {
+    "api_key":    "BAICHUAN_API_KEY",
+    "model_name": "BAICHUAN_MODEL",
+    "base_url":   "BAICHUAN_BASE_URL"
+  },
+  "minimax": {
+    "api_key":    "MINIMAX_API_KEY",
+    "model_name": "MINIMAX_MODEL",
+    "base_url":   "MINIMAX_BASE_URL"
+  },
+  "spark": {
+    "api_key":    "SPARK_API_KEY",
+    "model_name": "SPARK_MODEL",
+    "base_url":   "SPARK_BASE_URL"
+  },
+  "stepfun": {
+    "api_key":    "STEPFUN_API_KEY",
+    "model_name": "STEPFUN_MODEL",
+    "base_url":   "STEPFUN_BASE_URL"
+  },
+  "yi": {
+    "api_key":    "YI_API_KEY",
+    "model_name": "YI_MODEL",
+    "base_url":   "YI_BASE_URL"
+  },
+  "hunyuan": {
+    "api_key":    "HUNYUAN_SECRET_ID",
+    "secret_key": "HUNYUAN_SECRET_KEY",
+    "model_name": "HUNYUAN_MODEL",
+    "base_url":   "HUNYUAN_BASE_URL"
+  }
+}

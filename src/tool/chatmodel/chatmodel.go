@@ -2,11 +2,13 @@
 //
 // 对上只暴露 eino 的 model.BaseChatModel 接口；对下按 Provider 分发到具体
 // 厂商实现。MVP 只实现 OpenAI 兼容协议（DeepSeek），Anthropic 留扩展位。
-package component
+package chatmodel
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"time"
 
@@ -77,4 +79,36 @@ func newOpenAICompatible(ctx context.Context, cfg Config) (model.BaseChatModel, 
 		MaxTokens:   cfg.MaxTokens,
 		Timeout:     timeout,
 	})
+}
+
+func init() {
+	err := loadProviderEnvMapper("src/cfg/chatmodel.json")
+	log.Fatal("加载ChatModel Env变量 Failed", err)
+}
+
+var providerEnvMapper map[string]map[string]string
+
+func loadProviderEnvMapper(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read provider config: %w", err)
+	}
+	if err := json.Unmarshal(data, &providerEnvMapper); err != nil {
+		return fmt.Errorf("parse provider config: %w", err)
+	}
+	return nil
+}
+
+func NewChatModel(ctx context.Context, provider string) (*openai.ChatModel, error) {
+
+	cm, err := openai.NewChatModel(ctx, &openai.ChatModelConfig{
+		APIKey:          providerEnvMapper[provider]["api_key"],
+		Model:           providerEnvMapper[provider]["model_name"],
+		BaseURL:         providerEnvMapper[provider]["base_url"],
+		ReasoningEffort: openai.ReasoningEffortLevelHigh,
+	})
+	if err != nil {
+		log.Fatalf("NewChatModel failed, err=%v", err)
+	}
+	return cm, nil
 }
